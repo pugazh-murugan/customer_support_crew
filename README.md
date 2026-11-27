@@ -46,6 +46,7 @@ Customer query
 | **Human in the Loop** | With `--review`, a person approves or corrects the reply before it is delivered and logged. |
 | **Email with human approval** | With `--email`, the crew drafts an email to the customer. You choose **send / edit / cancel**; nothing is sent without your explicit "send". |
 | **Logging & debugging** | Every query, tool call, task and error is written to `logs/crew_debug.log`. |
+| **Web app (Streamlit)** | `streamlit run streamlit_app.py` gives a browser UI: ask a question, see both answers side by side, approve the email with buttons, browse the support and debug logs. |
 | **MCP server** | Exposes the knowledge-base search and web search as tools for Claude Desktop, Cursor, etc. |
 | **Error handling** | Missing API key, empty knowledge base, failed web search and API errors are all handled without crashing. |
 
@@ -53,6 +54,7 @@ Customer query
 
 ```
 customer_support_crew/
+├── streamlit_app.py     # Web UI (streamlit run streamlit_app.py)
 ├── main.py              # CLI entry point (the chat loop)
 ├── crew.py              # Assembles the crew and runs a query
 ├── agents.py            # The 3 agents + the optional email writer (role, goal, backstory, tools)
@@ -65,6 +67,8 @@ customer_support_crew/
 │   ├── file_tool.py     # Log Support Interaction (writes support_logs.txt)
 │   └── email_tool.py    # Sends the email (only called after human approval)
 ├── knowledge_base/      # Your documents (.txt / .md / .pdf)
+├── tests/               # Automated tests for the web app (pytest)
+├── .streamlit/config.toml  # Streamlit settings (usage stats off)
 ├── requirements.txt     # Python dependencies
 ├── .env.example         # Template for your settings
 │
@@ -152,6 +156,12 @@ What happens, step by step:
 5. **Result** – both answers are printed, with `Log status: Logged successfully`.
 6. **Email (only with `--email`)** – the Email Writer drafts a message. Choose **`s`** to send, **`e`** to replace the body (type it, finish with a line containing only `.`), or **`c`** to cancel. Anything other than `s`/`e` cancels.
 7. Type `exit` to quit.
+
+**Web app (Streamlit)**
+```bash
+streamlit run streamlit_app.py
+```
+Open <http://localhost:8501> if the browser does not open by itself. See [7.9](#79-streamlit-web-app-streamlit_apppy) for how to use it.
 
 Run quietly (no agent chatter in the console – everything is still in `logs/crew_debug.log`):
 ```bash
@@ -268,6 +278,31 @@ Connect it to Claude Desktop or Cursor by adding this to their MCP config (use y
 }
 ```
 
+### 7.9 Streamlit web app (`streamlit_app.py`)
+A browser version of the same crew. It uses the same agents, tools, logs and email rules as the command line.
+
+**How to use it**
+1. Start it: `streamlit run streamlit_app.py` (it opens <http://localhost:8501>).
+2. Type a question, or click an example in the sidebar.
+3. *(Optional)* turn on **Draft an email reply** and enter the customer's address.
+4. Press **Ask the crew** and wait 30–60 seconds while the status box shows the agents working.
+5. Read **Answer 1** (knowledge base) next to **Answer 2** (web search). Open *How the crew got here* to see each agent's output.
+6. If you asked for an email, an approval panel appears. You can edit the address, subject and message. Nothing is sent until you press **Approve and send**; **Discard** cancels it. The address typo check (`gmai.com`) works here too.
+
+**Tabs:** *Ask the crew*, *Support log* (every logged question, newest first) and *Debug log* (the last 80 lines of `logs/crew_debug.log`).
+
+**Sidebar:** example questions, the knowledge-base documents, and whether email is **live** or a **dry run**.
+
+**Differences from the command line**
+- The web app has no `--review` pause for the reply itself, because that pause needs a terminal. The human approval in the web app is the email step.
+- It starts quietly (`VERBOSE=0`); the full trace is in the *Debug log* tab.
+- The knowledge base is loaded once when the server starts. Restart the app after changing documents.
+
+**Run the automated tests** (the crew is faked, so no OpenAI calls are made and no email can be sent):
+```bash
+python -m pytest tests -q
+```
+
 ## 8. Configuration reference
 Set in `.env` (or as environment variables):
 
@@ -310,4 +345,7 @@ To force a rebuild manually: delete the `faiss_db/` folder, or run with `REBUILD
 | Email says `DRY RUN - nothing was sent` although SMTP is set | `.env` contains `EMAIL_MODE=dry`. Delete that line, save, restart the app. |
 | Email never arrives | Check the address for typos (the app suggests fixes for common ones like `gmai.com`), look in the spam folder, and check `logs/crew_debug.log`. |
 | Want to test emails safely | Leave `SMTP_HOST` empty or set `EMAIL_MODE=dry`, then open the `.eml` file in `outbox/`. |
+| `streamlit` is not recognised | Activate the virtual environment (Step 3) and run `pip install -r requirements.txt`. You can also run `python -m streamlit run streamlit_app.py`. |
+| The web page shows `Setup needed` or `Knowledge base is empty` | Add `OPENAI_API_KEY` to `.env`, or add documents to `knowledge_base/`, then restart Streamlit. |
+| Port 8501 is already in use | Run `streamlit run streamlit_app.py --server.port 8502`. |
 | Need to see what the agents did | Open `logs/crew_debug.log` (set `DEBUG=1` for more detail). |

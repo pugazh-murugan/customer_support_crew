@@ -1,5 +1,6 @@
 """File tool: appends each support interaction to support_logs.txt."""
 
+import re
 import threading
 import time
 from datetime import datetime
@@ -40,3 +41,22 @@ def log_support_interaction(query: str, answer_1: str, answer_2: str) -> str:
             return f"FAILED to write log: {e}"
         _last_logged[key] = time.time()
     return f"Logged successfully to {LOG_FILE.name}"
+
+
+_ENTRY = re.compile(
+    r"===== \[(?P<time>[^\]]+)\] =====\n"
+    r"QUERY: (?P<query>.*?)\n"
+    r"ANSWER 1 \([^)]*\): (?P<answer_1>.*?)\n"
+    r"ANSWER 2 \([^)]*\): (?P<answer_2>.*?)\n"
+    r"========================",
+    re.DOTALL,
+)
+
+
+def read_log_entries(limit: int = 20) -> list[dict[str, str]]:
+    """Return the newest log entries (newest first) as dicts: time, query, answer_1, answer_2."""
+    if not LOG_FILE.exists():
+        return []
+    text = LOG_FILE.read_text(encoding="utf-8", errors="ignore")
+    entries = [m.groupdict() for m in _ENTRY.finditer(text)]
+    return entries[::-1][:limit]

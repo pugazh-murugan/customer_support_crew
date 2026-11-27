@@ -13,6 +13,9 @@ from tasks import build_tasks
 class CrewResult(NamedTuple):
     reply: str  # the approved reply (Answer 1 + Answer 2 + log status)
     email_draft: str | None  # "SUBJECT: ...\n\nbody" - only when an email was requested
+    answer_1: str = ""  # knowledge base / own knowledge answer
+    answer_2: str = ""  # web search answer
+    steps: tuple[tuple[str, str], ...] = ()  # (agent role, output) for every task, in order
 
 
 def build_crew(human_review: bool = False, with_email: bool = False) -> Crew:
@@ -44,4 +47,5 @@ def run_query(query: str, human_review: bool = False, with_email: bool = False) 
     # Task order: answer 1, answer 2, review/deliver, log, [email draft]
     reply = tasks[3].raw
     email_draft = tasks[4].raw if with_email and len(tasks) > 4 else None
-    return CrewResult(reply, email_draft)
+    steps = tuple((str(t.agent), t.raw) for t in tasks)
+    return CrewResult(reply, email_draft, tasks[0].raw, tasks[1].raw, steps)

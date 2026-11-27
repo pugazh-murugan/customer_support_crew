@@ -112,13 +112,18 @@ def _send_with_smtp(message: EmailMessage) -> None:
         server.send_message(message)
 
 
+def is_dry_run() -> bool:
+    """True when emails are only saved to ./outbox instead of being sent."""
+    return not os.getenv("SMTP_HOST") or os.getenv("EMAIL_MODE", "").lower() == "dry"
+
+
 def send_support_email(to_email: str, subject: str, body: str) -> str:
     """Send (or, in dry-run mode, save) the email. Returns a one-line status message."""
     if not is_valid_address(to_email):
         return f"FAILED: '{to_email}' is not a valid email address."
 
     message = _build_message(to_email.strip(), subject, body)
-    if not os.getenv("SMTP_HOST") or os.getenv("EMAIL_MODE", "").lower() == "dry":
+    if is_dry_run():
         return _save_to_outbox(message)
 
     try:

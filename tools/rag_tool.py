@@ -158,6 +158,11 @@ def _load_index() -> None:
     _chunks = json.loads(CHUNKS_FILE.read_text(encoding="utf-8"))["chunks"]
 
 
+def document_names() -> list[str]:
+    """File names in the knowledge base (for display)."""
+    return [p.name for p in _list_documents()]
+
+
 def build_index() -> None:
     """Call at startup so configuration problems show up before the crew runs."""
     _load_index()
