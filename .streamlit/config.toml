@@ -1,2 +1,67 @@
 [browser]
 gatherUsageStats = false
+
+# Support-desk theme: calm blue brand, soft tinted page, navy sidebar.
+# Users can switch light / dark from the app's Settings menu.
+# No external fonts are used, so nothing is loaded from third-party servers in production.
+
+[theme]
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "8px"
+buttonRadius = "8px"
+linkUnderline = false
+
+[theme.light]
+primaryColor = "#1D4ED8"
+backgroundColor = "#F3F6FB"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#E6ECF6"
+textColor = "#0F172A"
+linkColor = "#1D4ED8"
+borderColor = "#D3DCEA"
+codeTextColor = "#0F172A"
+grayColor = "#556377"
+blueColor = "#2563EB"
+greenColor = "#16A34A"
+redColor = "#DC2626"
+yellowColor = "#CA8A04"
+orangeColor = "#EA580C"
+violetColor = "#7C3AED"
+
+[theme.dark]
+primaryColor = "#2563EB"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#131C2E"
+codeBackgroundColor = "#1B2740"
+textColor = "#E5EAF3"
+linkColor = "#93C5FD"
+borderColor = "#26324A"
+codeTextColor = "#E5EAF3"
+grayColor = "#94A3B8"
+blueColor = "#60A5FA"
+greenColor = "#4ADE80"
+redColor = "#F87171"
+yellowColor = "#FACC15"
+orangeColor = "#FB923C"
+violetColor = "#A78BFA"
+
+[theme.light.sidebar]
+backgroundColor = "#0F2A4A"
+secondaryBackgroundColor = "#1A3C66"
+codeBackgroundColor = "#1A3C66"
+textColor = "#F1F5F9"
+borderColor = "#27476F"
+primaryColor = "#60A5FA"
+linkColor = "#93C5FD"
+codeTextColor = "#F1F5F9"
+
+[theme.dark.sidebar]
+backgroundColor = "#070C16"
+secondaryBackgroundColor = "#111A2B"
+codeBackgroundColor = "#1B2740"
+textColor = "#E5EAF3"
+borderColor = "#1F2A40"
+primaryColor = "#2563EB"
+linkColor = "#93C5FD"
+codeTextColor = "#E5EAF3"

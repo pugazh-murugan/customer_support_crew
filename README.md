@@ -298,10 +298,21 @@ A browser version of the same crew. It uses the same agents, tools, logs and ema
 - It starts quietly (`VERBOSE=0`); the full trace is in the *Debug log* tab.
 - The knowledge base is loaded once when the server starts. Restart the app after changing documents.
 
+**Look and feel.** The colours live in `.streamlit/config.toml`: a calm blue brand, a soft tinted page background, a navy sidebar in light mode, and a matching dark mode that users can pick in the app's Settings menu. To rebrand, change `primaryColor` and `backgroundColor` under `[theme.light]` and `[theme.dark]`. No external fonts are loaded, so nothing is fetched from third-party servers. All text colours meet the WCAG AA contrast ratio (4.5:1). A background *image* was deliberately not used: Streamlit has no native support for one, it needs custom CSS, and it makes text harder to read.
+
 **Run the automated tests** (the crew is faked, so no OpenAI calls are made and no email can be sent):
 ```bash
 python -m pytest tests -q
 ```
+
+### 7.10 Deploying the web app to production
+Checklist before you put it on a public URL:
+1. **Add a login first.** The app has no sign-in. Anyone who has the URL can run the crew (this spends your OpenAI and Serper credits) and can approve emails sent from *your* mail account. Restrict access with Streamlit's `st.login` (OpenID Connect), or put the app behind your company's SSO or a private network.
+2. **Never upload `.env`.** It is git-ignored on purpose. On your host, set the same values as environment variables or secrets (`OPENAI_API_KEY`, `SMTP_*`, and so on). On Streamlit Community Cloud, top-level secrets are also available as environment variables.
+3. **Start in dry run** (leave `SMTP_HOST` empty, or set `EMAIL_MODE=dry`) until you have tested the deployed app, then switch to live email.
+4. **Plan for storage.** `faiss_db/`, `support_logs.txt`, `logs/` and `outbox/` are local files. Many hosts reset the disk on every restart, so use a persistent volume, or move the logs to a database if you need to keep them.
+5. **The first start is slower.** The server builds the FAISS index (OpenAI embedding calls) once, then reuses it.
+6. **Use a new App Password** for production, and revoke any password that was ever pasted into a chat or screenshot.
 
 ## 8. Configuration reference
 Set in `.env` (or as environment variables):
