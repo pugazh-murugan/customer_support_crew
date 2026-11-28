@@ -47,6 +47,7 @@ Customer query
 | **Email with human approval** | With `--email`, the crew drafts an email to the customer. You choose **send / edit / cancel**; nothing is sent without your explicit "send". |
 | **Logging & debugging** | Every query, tool call, task and error is written to `logs/crew_debug.log`. |
 | **Web app (Streamlit)** | `streamlit run streamlit_app.py` gives a browser UI: ask a question, see both answers side by side, approve the email with buttons, browse the support and debug logs. |
+| **Docker** | `docker compose up --build` runs the web app in a container, with the index and logs kept on a volume. |
 | **MCP server** | Exposes the knowledge-base search and web search as tools for Claude Desktop, Cursor, etc. |
 | **Error handling** | Missing API key, empty knowledge base, failed web search and API errors are all handled without crashing. |
 
@@ -69,7 +70,12 @@ customer_support_crew/
 ├── knowledge_base/      # Your documents (.txt / .md / .pdf)
 ├── tests/               # Automated tests for the web app (pytest)
 ├── .streamlit/config.toml  # Streamlit settings (usage stats off)
-├── requirements.txt     # Python dependencies
+├── requirements.txt     # Python dependencies (what the app needs)
+├── requirements-dev.txt # + pytest, for running the tests
+├── Dockerfile           # Container image for the web app
+├── docker-compose.yml   # One-command run with a persistent data volume
+├── .dockerignore        # Keeps .env and local data out of the image
+├── paths.py             # Where runtime files go (DATA_DIR)
 ├── .env.example         # Template for your settings
 │
 │  Created when you run the app (git-ignored):
@@ -302,10 +308,39 @@ A browser version of the same crew. It uses the same agents, tools, logs and ema
 
 **Run the automated tests** (the crew is faked, so no OpenAI calls are made and no email can be sent):
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
 
-### 7.10 Deploying the web app to production
+### 7.10 Docker
+The image runs the Streamlit web app as a non-root user. **Secrets are never copied into the image**: `.dockerignore` excludes `.env`, and you pass the values when you start the container.
+
+**Easiest: Docker Compose** (reads your local `.env`):
+```bash
+docker compose up --build
+```
+Open <http://localhost:8501>. Stop it with `Ctrl+C` (or `docker compose down`).
+
+**Plain Docker:**
+```bash
+docker build -t customer-support-crew .
+docker run -p 8501:8501 --env-file .env -v support_data:/data customer-support-crew
+```
+
+**Run the command-line version in the container** (interactive):
+```bash
+docker compose run --rm web python main.py --email
+```
+
+**Where data is kept:** inside the container, the FAISS index, `support_logs.txt`, `logs/` and `outbox/` are written to `/data` (set by `DATA_DIR`), which is a Docker volume named `support_data`, so they survive restarts and image updates. To see them: `docker compose run --rm web ls /data`. To start fresh, run `docker compose down -v` (this deletes the volume).
+
+**Good to know**
+- Changing `knowledge_base/` needs a rebuild (`docker compose up --build`), because the documents are copied into the image. The index then rebuilds itself on first start.
+- Run-data upload to third-party services (CrewAI tracing) is switched off in the image (`CREWAI_TRACING_ENABLED=false`).
+- A health check calls Streamlit's `/_stcore/health`; `docker ps` shows `healthy` once the app is up.
+- To deploy, push the image to your registry and set the same variables from `.env` as secrets on your host. See 7.11 for the production checklist.
+
+### 7.11 Deploying the web app to production
 Checklist before you put it on a public URL:
 1. **Add a login first.** The app has no sign-in. Anyone who has the URL can run the crew (this spends your OpenAI and Serper credits) and can approve emails sent from *your* mail account. Restrict access with Streamlit's `st.login` (OpenID Connect), or put the app behind your company's SSO or a private network.
 2. **Never upload `.env`.** It is git-ignored on purpose. On your host, set the same values as environment variables or secrets (`OPENAI_API_KEY`, `SMTP_*`, and so on). On Streamlit Community Cloud, top-level secrets are also available as environment variables.
@@ -331,6 +366,7 @@ Set in `.env` (or as environment variables):
 | `EMAIL_MODE` | empty | `dry` = never send, always save to `outbox/`. Leave it out to send for real (when `SMTP_HOST` is set) |
 | `VERBOSE` | `1` | `0` = hide agent output in the console |
 | `DEBUG` | `0` | `1` = also log agent reasoning to the debug log |
+| `DATA_DIR` | the project folder | Where the FAISS index, logs and outbox are written (Docker sets `/data`) |
 | `RAG_MIN_SCORE` | `0.25` | Minimum similarity (0–1) for a knowledge-base chunk to count as relevant. Raise for stricter matching |
 | `REBUILD_INDEX` | – | `1` = force a rebuild of the FAISS index |
 
@@ -358,5 +394,7 @@ To force a rebuild manually: delete the `faiss_db/` folder, or run with `REBUILD
 | Want to test emails safely | Leave `SMTP_HOST` empty or set `EMAIL_MODE=dry`, then open the `.eml` file in `outbox/`. |
 | `streamlit` is not recognised | Activate the virtual environment (Step 3) and run `pip install -r requirements.txt`. You can also run `python -m streamlit run streamlit_app.py`. |
 | The web page shows `Setup needed` or `Knowledge base is empty` | Add `OPENAI_API_KEY` to `.env`, or add documents to `knowledge_base/`, then restart Streamlit. |
+| `docker compose up` says `env file .env not found` | Create `.env` first (Step 5). |
+| Docker container is `unhealthy` or restarts | Run `docker compose logs web`. A missing `OPENAI_API_KEY` in `.env` is the usual cause. |
 | Port 8501 is already in use | Run `streamlit run streamlit_app.py --server.port 8502`. |
 | Need to see what the agents did | Open `logs/crew_debug.log` (set `DEBUG=1` for more detail). |

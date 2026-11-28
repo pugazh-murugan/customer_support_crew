@@ -1,0 +1,22 @@
+# Start the web app:   docker compose up --build
+# Then open:           http://localhost:8501
+services:
+  web:
+    build: .
+    image: customer-support-crew
+    ports:
+      - "8501:8501"
+    # Secrets are read from your local .env at run time (it is not copied into the image).
+    env_file:
+      - .env
+    environment:
+      # Keep these even if .env sets different values.
+      DATA_DIR: /data
+      CREWAI_TRACING_ENABLED: "false"
+    volumes:
+      # FAISS index, support log, debug log and email outbox survive restarts.
+      - support_data:/data
+    restart: unless-stopped
+
+volumes:
+  support_data:

@@ -4,11 +4,12 @@ import re
 import threading
 import time
 from datetime import datetime
-from pathlib import Path
 
 from crewai.tools import tool
 
-LOG_FILE = Path(__file__).resolve().parent.parent / "support_logs.txt"
+from paths import DATA_DIR
+
+LOG_FILE = DATA_DIR / "support_logs.txt"
 
 # The LLM sometimes asks for the same tool call several times at once, and CrewAI runs those
 # calls in parallel threads. The lock + time window make sure each query is logged only once.

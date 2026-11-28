@@ -6,7 +6,6 @@ console output (VERBOSE=0) is switched off.
 """
 
 import logging
-from pathlib import Path
 
 from crewai.events import (
     ToolUsageErrorEvent,
@@ -15,7 +14,9 @@ from crewai.events import (
     crewai_event_bus,
 )
 
-LOG_DIR = Path(__file__).resolve().parent / "logs"
+from paths import DATA_DIR
+
+LOG_DIR = DATA_DIR / "logs"
 LOG_FILE = LOG_DIR / "crew_debug.log"
 
 logger = logging.getLogger("support_crew")

@@ -17,9 +17,10 @@ import smtplib
 import ssl
 from datetime import datetime
 from email.message import EmailMessage
-from pathlib import Path
 
-OUTBOX_DIR = Path(__file__).resolve().parent.parent / "outbox"
+from paths import DATA_DIR
+
+OUTBOX_DIR = DATA_DIR / "outbox"
 DEFAULT_SUBJECT = "Re: your support request"
 _ADDRESS = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 

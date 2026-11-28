@@ -1,0 +1,30 @@
+# Secrets - must never end up in an image
+.env
+.env.*
+!.env.example
+
+# Local environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.crewai/
+
+# Runtime data (lives on the /data volume instead)
+faiss_db/
+logs/
+outbox/
+support_logs.txt
+
+# Not needed at run time
+.git/
+.gitignore
+.gitattributes
+.vscode/
+.idea/
+tests/
+Dockerfile
+.dockerignore
+docker-compose.yml

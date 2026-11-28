@@ -20,12 +20,13 @@ import numpy as np
 from crewai.tools import tool
 from openai import OpenAI
 
+from paths import BASE_DIR, DATA_DIR
+
 # ----------------------------------------------------------------------------
 # Settings
 # ----------------------------------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent.parent
 KB_DIR = BASE_DIR / "knowledge_base"
-DB_DIR = BASE_DIR / "faiss_db"
+DB_DIR = DATA_DIR / "faiss_db"
 INDEX_FILE = DB_DIR / "index.faiss"  # the FAISS vectors
 CHUNKS_FILE = DB_DIR / "chunks.json"  # the text of each chunk + its source + fingerprint
 
